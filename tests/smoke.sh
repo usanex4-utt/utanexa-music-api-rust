@@ -63,4 +63,10 @@ check "saved is per user" '"tracks":[]' "${U2[@]}" $B/saved
 check "unsave" '"saved":false' "${U1[@]}" -X DELETE $B/tracks/2/save
 check "admin remove" '"success":true' "${ADMIN[@]}" -X DELETE $B/admin/tracks/1
 check "removed is hidden" ' 404' "${U1[@]}" $B/tracks/1
+check "admin list includes hidden" '"is_active":false' -H 'X-Admin-Key: secret' $B/admin/tracks
+check "admin list needs key" ' 403' $B/admin/tracks
+check "admin update and restore" '"success":true' "${ADMIN[@]}" -X PUT -d "$(track one hi | sed 's/}$/,"is_active":true}/')" $B/admin/tracks/1
+check "restored is visible" '"title":"one"' "${U1[@]}" $B/tracks/1
+check "update duplicate url" ' 409' "${ADMIN[@]}" -X PUT -d "$(track two hi)" $B/admin/tracks/1
+check "update missing" ' 404' "${ADMIN[@]}" -X PUT -d "$(track nine hi)" $B/admin/tracks/99
 exit $fail

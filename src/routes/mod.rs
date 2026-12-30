@@ -9,7 +9,7 @@ use crate::{
 use axum::{
     extract::{rejection::PathRejection, rejection::QueryRejection, Path, Query},
     http::StatusCode,
-    routing::{delete, get, post, put},
+    routing::{get, post, put},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
@@ -90,6 +90,6 @@ pub fn router() -> Router<AppState> {
             "/api/music/tracks/{id}/save",
             put(library::save).delete(library::unsave),
         )
-        .route("/api/music/admin/tracks", post(admin::add))
-        .route("/api/music/admin/tracks/{id}", delete(admin::remove))
+        .route("/api/music/admin/tracks", get(admin::list).post(admin::add))
+        .route("/api/music/admin/tracks/{id}", put(admin::update).delete(admin::remove))
 }

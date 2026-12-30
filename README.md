@@ -23,6 +23,8 @@ UtaNexa ki music library aur trending ke liye Rust (axum + sqlx) server.
 | POST | `/api/music/tracks/{id}/use` | Reel/Moment me use record |
 | PUT / DELETE | `/api/music/tracks/{id}/save` | save / unsave |
 | GET | `/api/music/saved` | saved gaane |
+| GET | `/api/music/admin/tracks` | saare gaane, hidden bhi (`X-Admin-Key`) |
+| PUT | `/api/music/admin/tracks/{id}` | gaana edit / restore (`X-Admin-Key`) |
 | POST | `/api/music/admin/tracks` | gaana add (`X-Admin-Key`) |
 | DELETE | `/api/music/admin/tracks/{id}` | gaana hide (`X-Admin-Key`) |
 
