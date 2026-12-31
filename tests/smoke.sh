@@ -69,4 +69,7 @@ check "admin update and restore" '"success":true' "${ADMIN[@]}" -X PUT -d "$(tra
 check "restored is visible" '"title":"one"' "${U1[@]}" $B/tracks/1
 check "update duplicate url" ' 409' "${ADMIN[@]}" -X PUT -d "$(track two hi)" $B/admin/tracks/1
 check "update missing" ' 404' "${ADMIN[@]}" -X PUT -d "$(track nine hi)" $B/admin/tracks/99
+check "permanent delete" '"success":true' "${ADMIN[@]}" -X DELETE "$B/admin/tracks/1?permanent=true"
+check "permanently gone" ' 404' "${ADMIN[@]}" -X DELETE "$B/admin/tracks/1?permanent=true"
+check "url can be reused" '"success":true' "${ADMIN[@]}" -d "$(track one hi)" $B/admin/tracks
 exit $fail

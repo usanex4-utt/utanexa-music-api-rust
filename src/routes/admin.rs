@@ -5,7 +5,7 @@ use crate::{
     AppState,
 };
 use axum::{
-    extract::{rejection::JsonRejection, State},
+    extract::{rejection::JsonRejection, Query, State},
     http::StatusCode,
     Json,
 };
@@ -65,13 +65,25 @@ pub async fn add(
     ))
 }
 
-// Hides the track; history is kept.
+#[derive(Deserialize)]
+pub struct RemoveParams {
+    #[serde(default)]
+    permanent: bool,
+}
+
+// Hides the track, or with ?permanent=true deletes it along with its history.
 pub async fn remove(
     _admin: Admin,
     State(state): State<AppState>,
     path: TrackId,
+    Query(params): Query<RemoveParams>,
 ) -> ApiResult<Json<Value>> {
-    let result = sqlx::query("UPDATE music_tracks SET is_active=FALSE WHERE id=$1")
+    let sql = if params.permanent {
+        "DELETE FROM music_tracks WHERE id=$1"
+    } else {
+        "UPDATE music_tracks SET is_active=FALSE WHERE id=$1"
+    };
+    let result = sqlx::query(sql)
         .bind(track_id(path)?)
         .execute(&state.db)
         .await?;
