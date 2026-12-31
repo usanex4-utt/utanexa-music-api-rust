@@ -1,5 +1,6 @@
 mod admin;
 mod library;
+mod storage;
 pub mod trending;
 
 use crate::{
@@ -7,7 +8,7 @@ use crate::{
     AppState,
 };
 use axum::{
-    extract::{rejection::PathRejection, rejection::QueryRejection, Path, Query},
+    extract::{DefaultBodyLimit, rejection::PathRejection, rejection::QueryRejection, Path, Query},
     http::StatusCode,
     routing::{get, post, put},
     Json, Router,
@@ -89,6 +90,11 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/music/tracks/{id}/save",
             put(library::save).delete(library::unsave),
+        )
+        .route("/api/music/admin/import", post(storage::import))
+        .route(
+            "/api/music/admin/upload",
+            post(storage::upload).layer(DefaultBodyLimit::max(storage::MAX_BYTES)),
         )
         .route("/api/music/admin/tracks", get(admin::list).post(admin::add))
         .route("/api/music/admin/tracks/{id}", put(admin::update).delete(admin::remove))

@@ -1,41 +1,51 @@
 # utanexa-music-api
 
-UtaNexa ki music library aur trending ke liye Rust (axum + sqlx) server.
+Rust (axum + sqlx) server for the UtaNexa music library and trending list.
 
 ## Setup
-1. `migrations/001_music.sql` ko Supabase SQL editor me ek baar chalayein.
-2. Environment:
-   - `DATABASE_URL` (required): wahi database jo FastAPI use karta hai. Supabase me **session pooler / direct (port 5432)** wala URL lein; transaction pooler (6543) prepared statements ke saath fail ho sakta hai.
-   - `MUSIC_ADMIN_KEY`: gaane add/remove karne ka secret (lamba random rakhein). Set na ho to admin routes band.
+1. Run `migrations/001_music.sql` once in the Supabase SQL editor.
+2. Environment variables:
+   - `DATABASE_URL` (required): the same database FastAPI uses. On Supabase use the **session pooler or direct URL (port 5432)**; the transaction pooler (6543) can fail with prepared statements.
+   - `MUSIC_ADMIN_KEY`: secret for managing songs (use a long random value). Admin routes are disabled when it is not set.
+   - `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`: needed for audio upload and import. Create a public Storage bucket named `music`. Keep the service key on the server only.
    - `PORT` (default 10000)
-3. `cargo run --release` ya Docker se deploy.
+3. Run `cargo run --release`, or deploy with Docker.
 
 ## Endpoints
-`/health` ke alawa user routes me `Authorization: Bearer <session token>` (ya `usanex_session` cookie) chahiye.
+Except for `/health` and the admin routes, send `Authorization: Bearer <session token>` (or the `usanex_session` cookie).
 
-| Method | Path | Kaam |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/music/languages` | bhashaon ki list |
-| GET | `/api/music/trending?language=hi&limit=20&offset=0` | trending (language na dein to sab) |
-| GET | `/api/music/tracks?language=&q=` | library aur search |
-| GET | `/api/music/tracks/{id}` | ek gaana |
-| POST | `/api/music/tracks/{id}/play` | play record |
-| POST | `/api/music/tracks/{id}/use` | Reel/Moment me use record |
+| GET | `/api/music/languages` | list languages |
+| GET | `/api/music/trending?language=hi&limit=20&offset=0` | trending songs (omit language for all) |
+| GET | `/api/music/tracks?language=&q=` | library and search |
+| GET | `/api/music/tracks/{id}` | one song |
+| POST | `/api/music/tracks/{id}/play` | record a play |
+| POST | `/api/music/tracks/{id}/use` | record use in a Reel or Moment |
 | PUT / DELETE | `/api/music/tracks/{id}/save` | save / unsave |
-| GET | `/api/music/saved` | saved gaane |
-| GET | `/api/music/admin/tracks` | saare gaane, hidden bhi (`X-Admin-Key`) |
-| PUT | `/api/music/admin/tracks/{id}` | gaana edit / restore (`X-Admin-Key`) |
-| POST | `/api/music/admin/tracks` | gaana add (`X-Admin-Key`) |
-| DELETE | `/api/music/admin/tracks/{id}` | gaana hide; `?permanent=true` se hamesha ke liye delete (`X-Admin-Key`) |
+| GET | `/api/music/saved` | saved songs |
 
-Gaana add karna:
+Admin routes need the `X-Admin-Key` header.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/music/admin/tracks` | all songs, including hidden ones |
+| POST | `/api/music/admin/tracks` | add a song |
+| PUT | `/api/music/admin/tracks/{id}` | edit or restore a song |
+| DELETE | `/api/music/admin/tracks/{id}` | hide a song; `?permanent=true` deletes it |
+| POST | `/api/music/admin/upload` | save an audio file to storage |
+| POST | `/api/music/admin/import` | copy a direct audio link to storage |
+
+Upload and import accept MP3, M4A, AAC, WAV, OGG, Opus, FLAC and WebM, up to 25 MB.
+
+Adding a song:
 
     curl -X POST $URL/api/music/admin/tracks \
       -H "X-Admin-Key: $MUSIC_ADMIN_KEY" -H "Content-Type: application/json" \
       -d '{"title":"...","artist":"...","language":"hi","audio_url":"https://...","duration_seconds":30,"license":"..."}'
 
-## Trending kaise banta hai
-Pichhle 72 ghante: play = 1, save = 3, use = 5. Har 24 ghante me weight aadha. Ek user ka ek gaane par play/use din me ek hi baar ginta hai. Result 60 second cache hota hai, aur top 100 tak milta hai.
+## How trending works
+Over the last 72 hours: play = 1, save = 3, use = 5. The weight halves every 24 hours. One user's play or use of one song counts once a day. Results are cached for 60 seconds, up to the top 100.
 
 ## Test
-    cargo build --release && ./tests/smoke.sh   # local PostgreSQL 16 chahiye
+    cargo build --release && ./tests/smoke.sh   # needs local PostgreSQL 16

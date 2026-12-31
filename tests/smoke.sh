@@ -72,4 +72,9 @@ check "update missing" ' 404' "${ADMIN[@]}" -X PUT -d "$(track nine hi)" $B/admi
 check "permanent delete" '"success":true' "${ADMIN[@]}" -X DELETE "$B/admin/tracks/1?permanent=true"
 check "permanently gone" ' 404' "${ADMIN[@]}" -X DELETE "$B/admin/tracks/1?permanent=true"
 check "url can be reused" '"success":true' "${ADMIN[@]}" -d "$(track one hi)" $B/admin/tracks
+check "upload needs key" ' 403' --data-binary 'ID3x' $B/admin/upload
+check "upload rejects non-audio" ' 415' -H 'X-Admin-Key: secret' --data-binary '<html>' $B/admin/upload
+check "import blocks local address" ' 400' "${ADMIN[@]}" -d '{"url":"https://127.0.0.1/a.mp3"}' $B/admin/import
+check "import needs https" ' 400' "${ADMIN[@]}" -d '{"url":"http://example.com/a.mp3"}' $B/admin/import
+check "upload needs storage config" ' 503' -H 'X-Admin-Key: secret' --data-binary 'ID3xxxx' $B/admin/upload
 exit $fail
